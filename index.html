@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1300">
+<title>🌍 지구마블 - 세계 문화 보드게임</title>
+<style>
+/* ══════════════════════════════════════
+   BASE
+══════════════════════════════════════ */
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --board:700px; --corner:84px; --cell:76px;
+  --bg1:#0d2137; --bg2:#050d1a;
+  --accent:#1565c0; --gold:#ffd700;
+  --panel:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.14);
+  --text:#fff; --sub:rgba(255,255,255,.6);
+  --inp-bg:rgba(255,255,255,.1); --inp-border:rgba(255,255,255,.25);
+}
+body {
+  background: radial-gradient(ellipse at 40% 60%, var(--bg1) 0%, var(--bg2) 100%);
+  font-family: 'Malgun Gothic','맑은 고딕','NanumGothic',sans-serif;
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+}
+input,select,textarea,button { font-family:inherit; }
+button { cursor:pointer; }
+
+/* ══════════════════════════════════════
+   SETUP SCREEN  (전체 너비 설정 창)
+══════════════════════════════════════ */
+#setup-screen {
+  width:960px; background:linear-gradient(145deg,#0f1f3d,#0a3040);
+  border:1px solid var(--border); border-radius:20px;
+  box-shadow:0 24px 64px rgba(0,0,0,.65); color:var(--text); overflow:hidden;
+}
+.setup-header {
+  padding:28px 36px 0; display:flex; align-items:center; gap:16px;
+  border-bottom:1px solid var(--border); padding-bottom:0;
+}
+.setup-logo { font-size:38px; }
+.setup-htxt h1 { font-size:30px; font-weight:900; letter-spacing:2px; }
+.setup-htxt p  { font-size:13px; color:var(--sub); margin-top:2px; }
+.tab-nav { display:flex; gap:4px; margin-left:auto; padding-bottom:0; align-items:flex-end; }
+.tab-btn {
+  padding:10px 22px 12px; background:transparent;
+  border:none; border-radius:10px 10px 0 0; color:var(--sub);
+  font-size:14px; font-weight:bold; transition:all .18s; position:relative;
+}
+.tab-btn:hover { color:#fff; background:rgba(255,255,255,.07); }
+.tab-btn.active { color:#fff; background:rgba(255,255,255,.1); }
+.tab-btn.active::after {
+  content:''; position:absolute; bottom:0; left:0; right:0; height:2px;
+  background:var(--gold); border-radius:2px 2px 0 0;
+}
+
+/* 탭 패널 */
+.tab-panel { display:none; padding:28px 36px 30px; }
+.tab-panel.active { display:block; }
+
+/* ── 섹션 ── */
+.cfg-section { margin-bottom:26px; }
+.cfg-section:last-child { margin-bottom:0; }
+.cfg-label {
+  font-size:11px; font-weight:900; letter-spacing:2px; color:var(--gold);
+  margin-bottom:12px; text-transform:uppercase;
+}
+
+/* ── 플레이어 수 ── */
+.num-grid { display:flex; gap:10px; }
+.num-btn {
+  flex:1; padding:16px 8px; background:var(--panel); border:2px solid var(--border);
+  border-radius:12px; color:var(--sub); transition:all .18s; text-align:center;
+}
+.num-btn .nb  { font-size:22px; font-weight:900; display:block; color:#fff; }
+.num-btn .ns  { font-size:11px; display:block; margin-top:3px; }
+.num-btn:hover { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.5); }
+.num-btn.sel   { border-color:var(--gold); background:rgba(255,215,0,.12); }
+.num-btn.sel .nb { color:var(--gold); }
+
+/* ── 이름 입력 ── */
+.name-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.name-row { display:flex; align-items:center; gap:10px; }
+.name-dot {
+  width:32px; height:32px; border-radius:50%; border:2px solid #fff;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:14px; flex-shrink:0;
+}
+.cfg-inp {
+  width:100%; padding:9px 13px; background:var(--inp-bg); border:1px solid var(--inp-border);
+  border-radius:8px; color:#fff; font-size:14px; transition:border .18s;
+}
+.cfg-inp:focus { outline:none; border-color:var(--gold); }
+
+/* ── 규칙 그리드 ── */
+.rule-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+.rule-card {
+  background:var(--panel); border:1px solid var(--border); border-radius:12px;
+  padding:14px 16px;
+}
+.rule-card label { font-size:12px; color:var(--sub); display:block; margin-bottom:8px; }
+.rule-card .rc-val { font-size:22px; font-weight:900; color:var(--gold); }
+.rc-row { display:flex; align-items:center; gap:8px; margin-top:6px; }
+.rc-row input[type=range] { flex:1; accent-color:var(--gold); }
+.rc-row span { font-size:12px; color:var(--sub); min-width:36px; text-align:right; }
+.cfg-sel {
+  width:100%; padding:9px 12px; background:var(--inp-bg); border:1px solid var(--inp-border);
+  border-radius:8px; color:#fff; font-size:14px;
+}
+.cfg-sel option { background:#1a2940; color:#fff; }
+
+/* ── 퀴즈 편집 탭 ── */
+.quiz-editor { display:flex; gap:16px; height:460px; }
+.country-list {
+  width:160px; flex-shrink:0; background:rgba(0,0,0,.25);
+  border-radius:12px; border:1px solid var(--border);
+  overflow-y:auto; padding:8px;
+}
+.country-list::-webkit-scrollbar { width:4px; }
+.country-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:4px; }
+.cl-item {
+  padding:8px 10px; border-radius:8px; cursor:pointer; font-size:13px;
+  color:var(--sub); transition:all .15s; display:flex; align-items:center; gap:6px;
+}
+.cl-item:hover { background:rgba(255,255,255,.08); color:#fff; }
+.cl-item.active { background:rgba(255,215,0,.15); color:var(--gold); font-weight:bold; }
+.cl-item .cf { font-size:16px; }
+
+.quiz-right { flex:1; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+.qr-header { display:flex; align-items:center; gap:10px; }
+.qr-title { font-size:16px; font-weight:900; }
+.qr-add-btn {
+  margin-left:auto; padding:7px 16px; background:rgba(76,175,80,.25);
+  border:1px solid rgba(76,175,80,.5); border-radius:8px; color:#a5d6a7;
+  font-size:13px; transition:all .18s;
+}
+.qr-add-btn:hover { background:rgba(76,175,80,.4); }
+
+.quiz-list { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px; }
+.quiz-list::-webkit-scrollbar { width:4px; }
+.quiz-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:4px; }
+
+.quiz-item {
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:10px; padding:12px 14px;
+}
+.qi-question { font-size:13px; color:#fff; margin-bottom:8px; line-height:1.5; }
+.qi-opts { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:10px; }
+.qi-opt {
+  font-size:11px; padding:4px 8px; border-radius:6px;
+  background:rgba(255,255,255,.06); color:var(--sub);
+}
+.qi-opt.ans { background:rgba(76,175,80,.2); color:#a5d6a7; font-weight:bold; }
+.qi-actions { display:flex; gap:6px; }
+.qi-edit-btn, .qi-del-btn {
+  padding:5px 14px; border-radius:6px; font-size:12px; border:1px solid;
+}
+.qi-edit-btn { border-color:rgba(100,181,246,.5); color:#90caf9; background:rgba(100,181,246,.1); }
+.qi-edit-btn:hover { background:rgba(100,181,246,.22); }
+.qi-del-btn  { border-color:rgba(229,115,115,.5); color:#ef9a9a; background:rgba(229,115,115,.1); }
+.qi-del-btn:hover  { background:rgba(229,115,115,.22); }
+
+/* 퀴즈 편집 폼 */
+.quiz-form {
+  background:rgba(0,0,0,.35); border:1px solid var(--gold);
+  border-radius:12px; padding:16px; margin-top:4px;
+}
+.qf-row { margin-bottom:10px; }
+.qf-row label { font-size:11px; color:var(--gold); display:block; margin-bottom:5px; letter-spacing:1px; }
+.qf-inp {
+  width:100%; padding:8px 11px; background:var(--inp-bg); border:1px solid var(--inp-border);
+  border-radius:7px; color:#fff; font-size:13px; resize:none;
+}
+.qf-inp:focus { outline:none; border-color:var(--gold); }
+.qf-opts-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.qf-opt-row { display:flex; align-items:center; gap:6px; }
+.qf-opt-row input[type=radio] { accent-color:var(--gold); flex-shrink:0; }
+.qf-opt-row input[type=text] { flex:1; padding:7px 10px; background:var(--inp-bg); border:1px solid var(--inp-border); border-radius:6px; color:#fff; font-size:12px; }
+.qf-opt-row input[type=text]:focus { outline:none; border-color:var(--gold); }
+.qf-actions { display:flex; gap:8px; margin-top:12px; }
+.qf-save-btn {
+  padding:8px 22px; background:rgba(255,215,0,.2); border:1px solid var(--gold);
+  border-radius:8px; color:var(--gold); font-size:13px; font-weight:bold;
+}
+.qf-save-btn:hover { background:rgba(255,215,0,.35); }
+.qf-cancel-btn {
+  padding:8px 16px; background:var(--panel); border:1px solid var(--border);
+  border-radius:8px; color:var(--sub); font-size:13px;
+}
+.qf-cancel-btn:hover { border-color:#fff; color:#fff; }
+
+/* ── 찬스 카드 탭 ── */
+.chance-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.chance-card {
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:12px; padding:14px 16px; display:flex; align-items:center; gap:12px;
+  transition:all .2s;
+}
+.chance-card.off { opacity:.42; }
+.cc-icon { font-size:28px; flex-shrink:0; }
+.cc-txt { flex:1; }
+.cc-name { font-size:14px; font-weight:bold; color:#fff; }
+.cc-desc { font-size:11px; color:var(--sub); margin-top:2px; line-height:1.4; }
+.toggle-sw {
+  position:relative; width:42px; height:24px; flex-shrink:0; cursor:pointer;
+}
+.toggle-sw input { display:none; }
+.toggle-sw .sw-track {
+  position:absolute; inset:0; border-radius:12px; background:rgba(255,255,255,.15);
+  transition:background .2s;
+}
+.toggle-sw input:checked + .sw-track { background:#ffd700; }
+.toggle-sw .sw-knob {
+  position:absolute; top:3px; left:3px; width:18px; height:18px;
+  border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+.toggle-sw input:checked ~ .sw-knob { left:21px; }
+
+/* 설정 하단 버튼 */
+.setup-footer {
+  padding:18px 36px; border-top:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.footer-tip { font-size:12px; color:var(--sub); }
+.start-btn {
+  padding:14px 48px; background:linear-gradient(135deg,#ff6b35,#f7931e);
+  border:none; border-radius:12px; color:#fff; font-size:18px; font-weight:900;
+  box-shadow:0 4px 18px rgba(255,107,53,.4); transition:all .2s;
+}
+.start-btn:hover { transform:translateY(-2px); box-shadow:0 7px 24px rgba(255,107,53,.55); }
+
+/* ══════════════════════════════════════
+   GAME SCREEN
+══════════════════════════════════════ */
+#game-screen { display:none; gap:18px; align-items:flex-start; }
+#board-wrap { display:flex; flex-direction:column; gap:14px; }
+#board {
+  position:relative; width:var(--board); height:var(--board);
+  background:#fdf6e3;
+  box-shadow:0 0 0 4px #8d6e63, 0 12px 40px rgba(0,0,0,.5);
+  border-radius:4px; overflow:hidden; flex-shrink:0;
+}
+#board-center {
+  position:absolute; left:var(--corner); top:var(--corner); right:var(--corner); bottom:var(--corner);
+  background:linear-gradient(135deg,#e8f5e9 0%,#e3f2fd 50%,#fce4ec 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; overflow:hidden;
+}
+#board-center::before {
+  content:''; position:absolute; inset:0;
+  background-image:linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px);
+  background-size:30px 30px;
+}
+.board-globe  { font-size:56px; position:relative; z-index:1; }
+.board-title  { font-size:26px; font-weight:900; color:#1a237e; letter-spacing:3px; position:relative; z-index:1; }
+.cont-grid    { display:grid; grid-template-columns:1fr 1fr; gap:6px; position:relative; z-index:1; padding:0 12px; width:100%; }
+.cont-tag     { border-radius:8px; padding:6px 8px; font-size:11px; font-weight:bold; text-align:center; line-height:1.3; }
+.cont-tag.wide{ grid-column:1/-1; }
+.cell { position:absolute; border:1px solid rgba(0,0,0,.18); overflow:hidden; }
+.cell-inner {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; gap:2px; padding:4px;
+}
+/* bot/top: 세로 칸(76×84) — 정면 */
+.cell.bot .cell-inner, .cell.top .cell-inner { width:72px; height:80px; }
+/* rgt/lft: 가로 칸(84×76) — 정면, 두 줄로 눕혀 표시 */
+.cell.rgt .cell-inner, .cell.lft .cell-inner { width:80px; height:72px; }
+.cell.cor .cell-inner { width:80px; height:80px; }
+.c-flag { font-size:22px; line-height:1; }
+.c-name { font-size:10.5px; font-weight:900; line-height:1.25; }
+.c-cont { font-size:8px; opacity:.65; font-weight:600; }
+.cell.hl { animation:cellHL .42s ease-out; }
+@keyframes cellHL {
+  0%  { filter:brightness(1); }
+  40% { filter:brightness(2.2); box-shadow:inset 0 0 10px rgba(255,255,0,.8); }
+  100%{ filter:brightness(1); }
+}
+.piece {
+  position:absolute; width:26px; height:26px; border-radius:50%; border:3px solid #fff;
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:900; color:#fff; z-index:20;
+  box-shadow:0 3px 8px rgba(0,0,0,.45);
+  transition: left .42s cubic-bezier(.34,1.56,.64,1), top .42s cubic-bezier(.34,1.56,.64,1);
+  pointer-events:none;
+}
+.piece.cur-piece { box-shadow:0 0 0 4px rgba(255,255,0,.9),0 3px 8px rgba(0,0,0,.45); z-index:30; }
+
+/* ── 보드 위 주사위 오버레이 ── */
+#board-dice-overlay {
+  position:fixed; inset:0; z-index:80; pointer-events:none; display:none;
+}
+.bdie-scene {
+  position:fixed; perspective:360px; width:80px; height:80px;
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.55));
+}
+.bdie {
+  width:80px; height:80px; position:relative; transform-style:preserve-3d;
+}
+.bface {
+  position:absolute; width:80px; height:80px;
+  border-radius:14px; border:2px solid #ccc;
+  background:linear-gradient(145deg,#fff 60%,#e8e8e8);
+  box-shadow:inset 0 -3px 6px rgba(0,0,0,.12), inset 0 2px 4px rgba(255,255,255,.8);
+}
+.bface.f1 { transform:translateZ(40px); }
+.bface.f2 { transform:rotateX(-90deg) translateZ(40px); }
+.bface.f3 { transform:rotateY(90deg) translateZ(40px); }
+.bface.f4 { transform:rotateY(-90deg) translateZ(40px); }
+.bface.f5 { transform:rotateX(90deg) translateZ(40px); }
+.bface.f6 { transform:rotateY(180deg) translateZ(40px); }
+.bpip {
+  position:absolute; width:12px; height:12px;
+  background:radial-gradient(circle at 35% 35%, #555, #1a1a1a);
+  border-radius:50%; transform:translate(-50%,-50%);
+  box-shadow:0 1px 3px rgba(0,0,0,.35);
+}
+/* 주사위 바닥 그림자 (보드에 닿은 느낌) */
+.bdie-shadow {
+  position:fixed; width:80px; height:20px;
+  background:radial-gradient(ellipse,rgba(0,0,0,.35) 0%,transparent 70%);
+  pointer-events:none; z-index:79;
+}
+
+/* ── 주사위 패널 ── */
+#dice-panel {
+  background:rgba(255,255,255,.07); border-radius:14px;
+  padding:14px 18px; display:flex; align-items:center; gap:16px; width:var(--board);
+}
+#dice-wrap { display:flex; gap:18px; align-items:center; }
+.die-col { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.die-scene { perspective:320px; width:72px; height:72px; }
+.die { width:72px; height:72px; position:relative; transform-style:preserve-3d; }
+.face {
+  position:absolute; width:72px; height:72px;
+  background:#fff; border:2px solid #ddd; border-radius:12px;
+  box-shadow:inset 0 0 8px rgba(0,0,0,.08);
+}
+.face.f1 { transform:translateZ(36px); }
+.face.f2 { transform:rotateX(-90deg) translateZ(36px); }
+.face.f3 { transform:rotateY(90deg) translateZ(36px); }
+.face.f4 { transform:rotateY(-90deg) translateZ(36px); }
+.face.f5 { transform:rotateX(90deg) translateZ(36px); }
+.face.f6 { transform:rotateY(180deg) translateZ(36px); }
+.pip { position:absolute; width:10px; height:10px; background:#1a1a2e; border-radius:50%; transform:translate(-50%,-50%); }
+.die-lbl { color:rgba(255,255,255,.55); font-size:11px; }
+#dice-sum-area { text-align:center; color:#fff; min-width:90px; }
+.sum-num { font-size:44px; font-weight:900; color:var(--gold); line-height:1; }
+.sum-lbl { font-size:12px; opacity:.7; }
+#roll-btn {
+  flex:1; background:linear-gradient(135deg,#ff6b35,#f7931e);
+  border:none; border-radius:12px; padding:0 20px; height:72px;
+  font-size:22px; font-weight:900; color:#fff;
+  transition:all .2s; box-shadow:0 4px 16px rgba(255,107,53,.4);
+}
+#roll-btn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 6px 22px rgba(255,107,53,.55); }
+#roll-btn:disabled { opacity:.45; cursor:default; transform:none; }
+
+/* ── 사이드 패널 ── */
+#side-panel { width:300px; display:flex; flex-direction:column; gap:10px; }
+.side-title { text-align:center; font-size:17px; font-weight:900; color:rgba(255,255,255,.65); letter-spacing:2px; padding:6px 0; }
+#turn-info { background:rgba(255,255,255,.1); border-radius:12px; padding:12px 16px; text-align:center; color:#fff; }
+.turn-round { font-size:12px; opacity:.6; }
+.turn-player { font-size:20px; font-weight:900; }
+.pcard {
+  background:rgba(255,255,255,.08); border-radius:12px; padding:10px 14px;
+  display:flex; align-items:center; gap:10px; border:2px solid transparent; transition:all .2s;
+}
+.pcard.active { border-color:var(--gold); background:rgba(255,215,0,.12); }
+.pdot { width:36px; height:36px; border-radius:50%; border:2px solid #fff; display:flex; align-items:center; justify-content:center; font-weight:900; color:#fff; font-size:15px; flex-shrink:0; }
+.pinfo { flex:1; }
+.pname { color:#fff; font-weight:bold; font-size:14px; }
+.pscore { color:rgba(255,255,255,.65); font-size:12px; }
+.pscore .sn { color:var(--gold); font-weight:bold; font-size:16px; }
+.phint-badge { background:rgba(255,224,178,.25); border-radius:6px; padding:2px 7px; font-size:11px; color:#ffe0b2; font-weight:bold; }
+#hint-box { background:rgba(255,255,255,.07); border-radius:12px; padding:10px 14px; margin-top:auto; }
+#hint-box p { color:rgba(255,255,255,.5); font-size:11px; margin-bottom:6px; text-align:center; line-height:1.5; }
+#hint-use-btn {
+  width:100%; background:rgba(255,224,178,.15); border:1px solid rgba(255,224,178,.4);
+  border-radius:8px; padding:8px; color:#ffe0b2; font-size:13px; cursor:pointer; transition:all .2s;
+}
+#hint-use-btn:hover:not(:disabled) { background:rgba(255,224,178,.28); }
+#hint-use-btn:disabled { opacity:.35; cursor:default; }
+
+/* ── 오버레이 ── */
+#move-overlay {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+  z-index:90; pointer-events:none; display:none;
+}
+#move-bubble {
+  background:linear-gradient(135deg,#0d47a1,#1565c0);
+  border:3px solid #64b5f6; border-radius:22px;
+  padding:22px 50px; text-align:center; color:#fff;
+  box-shadow:0 20px 60px rgba(0,0,0,.65); animation:popIn .25s ease-out;
+}
+@keyframes popIn { from{transform:scale(.7);opacity:0;} to{transform:scale(1);opacity:1;} }
+.mb-num    { font-size:72px; font-weight:900; color:var(--gold); text-shadow:0 3px 10px rgba(255,215,0,.4); line-height:1; }
+.mb-lbl    { font-size:22px; margin-top:4px; opacity:.9; }
+.mb-detail { font-size:15px; opacity:.65; margin-top:3px; }
+#step-indicator {
+  position:fixed; top:18px; right:18px; background:rgba(0,0,0,.65); color:#fff;
+  border-radius:8px; padding:6px 14px; font-size:15px; font-weight:bold; z-index:50; display:none;
+}
+#toast {
+  position:fixed; top:24px; left:50%; transform:translateX(-50%);
+  background:linear-gradient(135deg,#2e7d32,#1b5e20); color:#fff;
+  border-radius:12px; padding:11px 24px; font-size:17px; font-weight:bold;
+  z-index:150; display:none; white-space:nowrap; box-shadow:0 6px 20px rgba(0,0,0,.4);
+  animation:toastAnim .3s ease-out;
+}
+@keyframes toastAnim { from{transform:translateX(-50%) translateY(-14px);opacity:0;} to{transform:translateX(-50%);opacity:1;} }
+#target-banner {
+  position:fixed; top:24px; left:50%; transform:translateX(-50%);
+  background:linear-gradient(135deg,#e65100,#bf360c); color:#fff;
+  border-radius:16px; padding:14px 32px; font-size:20px; font-weight:900;
+  z-index:160; display:none; white-space:nowrap; box-shadow:0 8px 28px rgba(0,0,0,.5);
+  animation:toastAnim .3s ease-out; text-align:center;
+}
+
+/* ── 퀴즈 모달 ── */
+#quiz-modal {
+  position:fixed; inset:0; background:rgba(0,0,0,.72);
+  z-index:200; display:none; align-items:center; justify-content:center;
+}
+#quiz-box {
+  background:#fff; border-radius:20px; padding:30px;
+  width:560px; max-width:90vw;
+  box-shadow:0 30px 80px rgba(0,0,0,.55); animation:modalIn .3s ease-out;
+}
+@keyframes modalIn { from{transform:scale(.85) translateY(16px);opacity:0;} to{transform:scale(1) translateY(0);opacity:1;} }
+.qh { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.q-flag    { font-size:36px; }
+.q-country { font-size:22px; font-weight:900; color:#1a237e; }
+.q-cont-badge { background:#e3f2fd; color:#1565c0; border-radius:8px; padding:3px 10px; font-size:12px; font-weight:bold; margin-top:4px; display:inline-block; }
+.q-question { background:#f5f7fa; border-radius:12px; padding:16px 18px; font-size:17px; font-weight:bold; color:#222; line-height:1.55; margin-bottom:18px; }
+.q-opts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.q-opt {
+  background:#f8f9fa; border:2px solid #e0e0e0; border-radius:12px;
+  padding:14px 12px; cursor:pointer; font-size:15px; font-family:inherit;
+  transition:all .15s; text-align:left;
+}
+.q-opt:hover:not(:disabled) { background:#e3f2fd; border-color:#1565c0; }
+.q-opt.correct { background:#e8f5e9!important; border-color:#2e7d32!important; color:#1b5e20; }
+.q-opt.wrong   { background:#ffebee!important; border-color:#c62828!important; color:#b71c1c; }
+#q-result { text-align:center; margin-top:14px; font-size:18px; font-weight:bold; min-height:26px; }
+#q-result.ok   { color:#2e7d32; }
+#q-result.fail { color:#c62828; }
+#q-hint-btn {
+  margin-top:10px; width:100%;
+  background:rgba(255,224,178,.3); border:1px solid #ffcc80;
+  border-radius:10px; padding:9px; font-size:14px; font-family:inherit;
+  cursor:pointer; color:#e65100; transition:all .2s;
+}
+#q-hint-btn:hover:not(:disabled) { background:rgba(255,224,178,.55); }
+#q-hint-btn:disabled { opacity:.4; cursor:default; }
+
+/* ── 찬스 모달 ── */
+#chance-modal {
+  position:fixed; inset:0; background:rgba(0,0,0,.72);
+  z-index:200; display:none; align-items:center; justify-content:center;
+}
+#chance-box {
+  background:linear-gradient(145deg,#e65100,#bf360c);
+  border-radius:22px; padding:40px; width:440px;
+  text-align:center; color:#fff;
+  box-shadow:0 30px 80px rgba(0,0,0,.55); animation:modalIn .3s ease-out;
+}
+.ch-icon  { font-size:64px; margin-bottom:14px; }
+.ch-label { font-size:12px; letter-spacing:2px; opacity:.75; margin-bottom:6px; }
+.ch-name  { font-size:28px; font-weight:900; margin-bottom:14px; }
+.ch-desc  { font-size:16px; line-height:1.65; opacity:.92; margin-bottom:24px; white-space:pre-line; }
+#chance-ok-btn {
+  background:rgba(255,255,255,.22); border:2px solid #fff;
+  border-radius:12px; padding:12px 40px; font-size:18px;
+  color:#fff; transition:all .2s;
+}
+#chance-ok-btn:hover { background:rgba(255,255,255,.38); }
+
+/* ── 위치 교환 선택 모달 ── */
+#swap-modal {
+  position:fixed; inset:0; background:rgba(0,0,0,.72);
+  z-index:210; display:none; align-items:center; justify-content:center;
+}
+#swap-box {
+  background:linear-gradient(145deg,#1a237e,#283593);
+  border:2px solid #64b5f6; border-radius:22px; padding:34px 40px;
+  width:420px; text-align:center; color:#fff;
+  box-shadow:0 30px 80px rgba(0,0,0,.6); animation:modalIn .3s ease-out;
+}
+.sw-title { font-size:22px; font-weight:900; margin-bottom:6px; }
+.sw-sub   { font-size:14px; color:rgba(255,255,255,.65); margin-bottom:24px; }
+.sw-players { display:flex; flex-direction:column; gap:10px; }
+.sw-player-btn {
+  display:flex; align-items:center; gap:14px;
+  background:rgba(255,255,255,.1); border:2px solid rgba(255,255,255,.2);
+  border-radius:14px; padding:14px 18px; cursor:pointer; transition:all .18s;
+}
+.sw-player-btn:hover {
+  background:rgba(255,255,255,.22); border-color:#fff;
+  transform:translateY(-2px); box-shadow:0 4px 16px rgba(0,0,0,.3);
+}
+.sw-dot { width:40px; height:40px; border-radius:50%; border:2px solid #fff; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; }
+.sw-info { text-align:left; flex:1; }
+.sw-name  { font-size:16px; font-weight:bold; }
+.sw-pos   { font-size:12px; color:rgba(255,255,255,.6); margin-top:2px; }
+.sw-arrow { font-size:20px; }
+
+/* ── 종료 화면 ── */
+#end-screen {
+  display:none; background:linear-gradient(145deg,#1a237e,#006064);
+  border-radius:24px; padding:44px 56px; text-align:center; color:#fff;
+  box-shadow:0 20px 60px rgba(0,0,0,.6); width:520px;
+}
+#end-screen h2 { font-size:36px; margin-bottom:6px; }
+.end-sub  { font-size:14px; opacity:.7; margin-bottom:30px; }
+.rank-list { display:flex; flex-direction:column; gap:12px; margin-bottom:30px; }
+.rank-item { display:flex; align-items:center; gap:14px; background:rgba(255,255,255,.1); border-radius:12px; padding:12px 18px; }
+.rank-item.r1 { background:rgba(255,215,0,.2); border:2px solid var(--gold); }
+.rank-item.r2 { background:rgba(192,192,192,.18); border:2px solid #c0c0c0; }
+.rank-item.r3 { background:rgba(205,127,50,.18); border:2px solid #cd7f32; }
+.rank-medal { font-size:28px; }
+.rank-dot   { width:36px; height:36px; border-radius:50%; border:2px solid #fff; display:flex; align-items:center; justify-content:center; font-weight:900; color:#fff; font-size:15px; }
+.rank-name  { flex:1; text-align:left; font-size:18px; font-weight:bold; }
+.rank-score { font-size:22px; font-weight:900; color:var(--gold); }
+#restart-btn {
+  background:rgba(255,255,255,.18); border:2px solid #fff;
+  border-radius:12px; padding:14px 40px; font-size:18px; color:#fff;
+  transition:all .2s;
+}
+#restart-btn:hover { background:rgba(255,255,255,.32); transform:translateY(-2px); }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════
+     설정 화면
+════════════════════════════════ -->
+<div id="setup-screen">
+  <div class="setup-header">
+    <span class="setup-logo">🌍</span>
+    <div class="setup-htxt">
+      <h1>지구마블 설정</h1>
+      <p>게임을 시작하기 전에 규칙과 문제를 자유롭게 설정하세요</p>
+    </div>
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('tab-basic')">📋 기본 설정</button>
+      <button class="tab-btn" onclick="switchTab('tab-quiz')">📝 문제 편집</button>
+      <button class="tab-btn" onclick="switchTab('tab-chance')">🎊 찬스 카드</button>
+    </div>
+  </div>
+
+  <!-- ── 탭 1: 기본 설정 ── -->
+  <div id="tab-basic" class="tab-panel active">
+
+    <div class="cfg-section">
+      <div class="cfg-label">👥 플레이어 수</div>
+      <div class="num-grid">
+        <button class="num-btn" onclick="setNumPlayers(1)"><span class="nb">1</span><span class="ns">혼자 연습</span></button>
+        <button class="num-btn sel" onclick="setNumPlayers(2)"><span class="nb">2</span><span class="ns">2인 대전</span></button>
+        <button class="num-btn" onclick="setNumPlayers(3)"><span class="nb">3</span><span class="ns">3인 대전</span></button>
+        <button class="num-btn" onclick="setNumPlayers(4)"><span class="nb">4</span><span class="ns">4인 대전</span></button>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-label">✏️ 플레이어 이름</div>
+      <div class="name-grid" id="name-grid">
+        <div class="name-row" id="pname-row-0">
+          <div class="name-dot" style="background:#e53935">1</div>
+          <input class="cfg-inp" id="pname-0" value="플레이어 1" maxlength="10">
+        </div>
+        <div class="name-row" id="pname-row-1">
+          <div class="name-dot" style="background:#1e88e5">2</div>
+          <input class="cfg-inp" id="pname-1" value="플레이어 2" maxlength="10">
+        </div>
+        <div class="name-row" id="pname-row-2" style="display:none">
+          <div class="name-dot" style="background:#43a047">3</div>
+          <input class="cfg-inp" id="pname-2" value="플레이어 3" maxlength="10">
+        </div>
+        <div class="name-row" id="pname-row-3" style="display:none">
+          <div class="name-dot" style="background:#fb8c00">4</div>
+          <input class="cfg-inp" id="pname-3" value="플레이어 4" maxlength="10">
+        </div>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-label">⚙️ 게임 규칙</div>
+      <div class="rule-grid">
+
+        <div class="rule-card">
+          <label>🔁 라운드 수 (플레이어당 턴)</label>
+          <div class="rc-val" id="val-rounds">10</div>
+          <div class="rc-row">
+            <input type="range" id="rng-rounds" min="3" max="20" value="10" oninput="syncRange('rounds')">
+            <span>3~20</span>
+          </div>
+        </div>
+
+        <div class="rule-card">
+          <label>🎯 정답 시 기본 점수</label>
+          <div class="rc-val" id="val-qscore">3</div>
+          <div class="rc-row">
+            <input type="range" id="rng-qscore" min="1" max="10" value="3" oninput="syncRange('qscore')">
+            <span>1~10</span>
+          </div>
+        </div>
+
+        <div class="rule-card">
+          <label>🏁 출발점 통과 보너스</label>
+          <div class="rc-val" id="val-passbonus">2</div>
+          <div class="rc-row">
+            <input type="range" id="rng-passbonus" min="0" max="10" value="2" oninput="syncRange('passbonus')">
+            <span>0~10</span>
+          </div>
+        </div>
+
+        <div class="rule-card">
+          <label>⭐ 찬스 보너스 점수</label>
+          <div class="rc-val" id="val-chancebonus">3</div>
+          <div class="rc-row">
+            <input type="range" id="rng-chancebonus" min="1" max="10" value="3" oninput="syncRange('chancebonus')">
+            <span>1~10</span>
+          </div>
+        </div>
+
+        <div class="rule-card">
+          <label>🚩 목표 점수 (도달 시 즉시 종료)</label>
+          <select class="cfg-sel" id="sel-target">
+            <option value="0">없음 (라운드로만 종료)</option>
+            <option value="15">15점</option>
+            <option value="20">20점</option>
+            <option value="30">30점</option>
+            <option value="50">50점</option>
+            <option value="custom">직접 입력...</option>
+          </select>
+          <div id="target-custom-wrap" style="margin-top:8px;display:none">
+            <input class="cfg-inp" id="inp-target-custom" type="number" min="1" max="999" value="25" placeholder="목표 점수 입력">
+          </div>
+        </div>
+
+        <div class="rule-card">
+          <label>💡 힌트 효과</label>
+          <select class="cfg-sel" id="sel-hint">
+            <option value="2">오답 보기 2개 제거</option>
+            <option value="1">오답 보기 1개 제거</option>
+            <option value="3">오답 보기 3개 제거</option>
+          </select>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 탭 2: 문제 편집 ── -->
+  <div id="tab-quiz" class="tab-panel">
+    <div class="quiz-editor">
+      <div class="country-list" id="country-list"></div>
+      <div class="quiz-right">
+        <div class="qr-header">
+          <span class="qr-title" id="qr-title">나라를 선택하세요</span>
+          <button class="qr-add-btn" id="qr-add-btn" onclick="openAddQuizForm()">+ 문제 추가</button>
+        </div>
+        <div id="quiz-form-wrap"></div>
+        <div class="quiz-list" id="quiz-list-el"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 탭 3: 찬스 카드 ── -->
+  <div id="tab-chance" class="tab-panel">
+    <div class="cfg-label" style="margin-bottom:16px">찬스 카드 활성화 / 비활성화</div>
+    <div class="chance-grid" id="chance-grid"></div>
+    <p style="font-size:12px;color:var(--sub);margin-top:14px">비활성화된 카드는 게임 중 등장하지 않습니다. 최소 1개는 활성화 되어야 합니다.</p>
+  </div>
+
+  <div class="setup-footer">
+    <span class="footer-tip">초등학교 6학년 1학기 사회 · 세계의 여러 나라와 문화</span>
+    <button class="start-btn" onclick="onStartClick()">🌍 게임 시작!</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     게임 화면
+════════════════════════════════ -->
+<div id="game-screen">
+  <div id="board-wrap">
+    <div id="board">
+      <div id="board-center">
+        <div class="board-globe">🌏</div>
+        <div class="board-title">지구마블</div>
+        <div class="cont-grid">
+          <div class="cont-tag" style="background:#ffcdd2;color:#b71c1c">🌏 아시아</div>
+          <div class="cont-tag" style="background:#bbdefb;color:#0d47a1">🏛 유럽</div>
+          <div class="cont-tag" style="background:#fff9c4;color:#f57f17">🌍 아프리카</div>
+          <div class="cont-tag" style="background:#c8e6c9;color:#2e7d32">🌎 아메리카</div>
+          <div class="cont-tag wide" style="background:#e1bee7;color:#6a1b9a">🐨 오세아니아</div>
+        </div>
+      </div>
+    </div>
+    <div id="dice-panel">
+      <div id="dice-wrap">
+        <div class="die-col">
+          <div class="die-scene"><div class="die" id="die1"></div></div>
+          <div class="die-lbl">주사위 1</div>
+        </div>
+        <div class="die-col">
+          <div class="die-scene"><div class="die" id="die2"></div></div>
+          <div class="die-lbl">주사위 2</div>
+        </div>
+      </div>
+      <div id="dice-sum-area">
+        <div class="sum-num" id="sum-num">--</div>
+        <div class="sum-lbl">칸 이동</div>
+      </div>
+      <button id="roll-btn" onclick="onRollClick()">🎲 주사위 굴리기</button>
+    </div>
+  </div>
+  <div id="side-panel">
+    <div class="side-title">🌍 지구마블</div>
+    <div id="turn-info">
+      <div class="turn-round" id="turn-round">라운드 1 / 10</div>
+      <div class="turn-player" id="turn-player">플레이어 1의 차례</div>
+    </div>
+    <div id="player-cards"></div>
+    <div id="hint-box">
+      <p>💡 힌트는 찬스 카드로 획득합니다<br>퀴즈 중 힌트 버튼을 눌러 사용하세요</p>
+      <button id="hint-use-btn" disabled>힌트 없음</button>
+    </div>
+  </div>
+</div>
+
+<!-- 보드 위 주사위 오버레이 -->
+<div id="board-dice-overlay">
+  <div class="bdie-scene" id="bdie-scene1"><div class="bdie" id="bdie1"></div></div>
+  <div class="bdie-scene" id="bdie-scene2"><div class="bdie" id="bdie2"></div></div>
+  <div class="bdie-shadow" id="bdie-shadow1"></div>
+  <div class="bdie-shadow" id="bdie-shadow2"></div>
+</div>
+
+<!-- 오버레이 -->
+<div id="move-overlay">
+  <div id="move-bubble">
+    <div class="mb-num" id="mb-num">7</div>
+    <div class="mb-lbl">칸 이동!</div>
+    <div class="mb-detail" id="mb-detail">🎲 4 + 🎲 3</div>
+  </div>
+</div>
+<div id="step-indicator">3 / 7</div>
+<div id="toast"></div>
+<div id="target-banner"></div>
+
+<!-- 퀴즈 모달 -->
+<div id="quiz-modal">
+  <div id="quiz-box">
+    <div class="qh">
+      <span class="q-flag" id="q-flag">🌍</span>
+      <div>
+        <div class="q-country" id="q-country">나라이름</div>
+        <span class="q-cont-badge" id="q-cont">대륙</span>
+      </div>
+    </div>
+    <div class="q-question" id="q-question">퀴즈 내용</div>
+    <div class="q-opts" id="q-opts"></div>
+    <div id="q-result"></div>
+    <button id="q-hint-btn" disabled onclick="useHintInQuiz()">💡 힌트 사용하기</button>
+  </div>
+</div>
+
+<!-- 찬스 모달 -->
+<div id="chance-modal">
+  <div id="chance-box">
+    <div class="ch-icon" id="ch-icon">🎊</div>
+    <div class="ch-label">✨ 찬스 카드 ✨</div>
+    <div class="ch-name" id="ch-name">찬스!</div>
+    <div class="ch-desc" id="ch-desc">내용</div>
+    <button id="chance-ok-btn" onclick="onChanceOk()">확인</button>
+  </div>
+</div>
+
+<!-- 위치 교환 플레이어 선택 모달 -->
+<div id="swap-modal">
+  <div id="swap-box">
+    <div class="sw-title">🔀 위치 교환</div>
+    <div class="sw-sub" id="swap-sub">교환할 플레이어를 선택하세요</div>
+    <div class="sw-players" id="swap-players"></div>
+  </div>
+</div>
+
+<!-- 종료 화면 -->
+<div id="end-screen">
+  <h2>🏆 게임 종료!</h2>
+  <p class="end-sub">수고하셨습니다! 최종 순위를 확인하세요.</p>
+  <div class="rank-list" id="rank-list"></div>
+  <button id="restart-btn" onclick="location.reload()">🔄 다시 시작</button>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+// 기본 데이터
+// ════════════════════════════════════════════════════
+
+const PLAYER_COLORS = ['#e53935','#1e88e5','#43a047','#fb8c00'];
+
+const BOARD_CELLS = [
+  {type:'start',  name:'출발',          cont:null,         flag:'🏁', color:'#a5d6a7'},
+  {type:'country',name:'일본',          cont:'아시아',     flag:'🇯🇵', color:'#ffcdd2'},
+  {type:'country',name:'중국',          cont:'아시아',     flag:'🇨🇳', color:'#ffcdd2'},
+  {type:'chance', name:'찬스',          cont:null,         flag:'🎊', color:'#ffe0b2'},
+  {type:'country',name:'인도',          cont:'아시아',     flag:'🇮🇳', color:'#ffcdd2'},
+  {type:'country',name:'베트남',        cont:'아시아',     flag:'🇻🇳', color:'#ffcdd2'},
+  {type:'country',name:'태국',          cont:'아시아',     flag:'🇹🇭', color:'#ffcdd2'},
+  {type:'chance', name:'찬스',          cont:null,         flag:'🎊', color:'#ffe0b2'},
+  {type:'corner', name:'아시아·유럽',   cont:null,         flag:'🌏', color:'#b3e5fc'},
+  {type:'country',name:'영국',          cont:'유럽',       flag:'🇬🇧', color:'#bbdefb'},
+  {type:'country',name:'프랑스',        cont:'유럽',       flag:'🇫🇷', color:'#bbdefb'},
+  {type:'chance', name:'찬스',          cont:null,         flag:'🎊', color:'#ffe0b2'},
+  {type:'country',name:'이탈리아',      cont:'유럽',       flag:'🇮🇹', color:'#bbdefb'},
+  {type:'country',name:'독일',          cont:'유럽',       flag:'🇩🇪', color:'#bbdefb'},
+  {type:'country',name:'스페인',        cont:'유럽',       flag:'🇪🇸', color:'#bbdefb'},
+  {type:'chance', name:'찬스',          cont:null,         flag:'🎊', color:'#ffe0b2'},
+  {type:'corner', name:'유럽·아프리카', cont:null,         flag:'🌍', color:'#b3e5fc'},
+  {type:'country',name:'이집트',        cont:'아프리카',   flag:'🇪🇬', color:'#fff9c4'},
+  {type:'country',name:'케냐',          cont:'아프리카',   flag:'🇰🇪', color:'#fff9c4'},
+  {type:'chance', name:'찬스',          cont:null,         flag:'🎊', color:'#ffe0b2'},
+  {type:'country',name:'나이지리아',    cont:'아프리카',   flag:'🇳🇬', color:'#fff9c4'},
+  {type:'country',name:'미국',          cont:'아메리카',   flag:'🇺🇸', color:'#c8e6c9'},
+  {type:'country',name:'브라질',        cont:'아메리카',   flag:'🇧🇷', color:'#c8e6c9'},
+  {type:'chance', name:'찬스',          cont:null,         flag:'🎊', color:'#ffe0b2'},
+  {type:'corner', name:'아메리카',      cont:null,         flag:'🌎', color:'#b3e5fc'},
+  {type:'country',name:'멕시코',        cont:'아메리카',   flag:'🇲🇽', color:'#c8e6c9'},
+  {type:'country',name:'캐나다',        cont:'아메리카',   flag:'🇨🇦', color:'#c8e6c9'},
+  {type:'chance', name:'찬스',          cont:null,         flag:'🎊', color:'#ffe0b2'},
+  {type:'country',name:'호주',          cont:'오세아니아', flag:'🇦🇺', color:'#e1bee7'},
+  {type:'country',name:'뉴질랜드',      cont:'오세아니아', flag:'🇳🇿', color:'#e1bee7'},
+  {type:'country',name:'사우디아라비아',cont:'아시아',     flag:'🇸🇦', color:'#ffcdd2'},
+  {type:'chance', name:'찬스',          cont:null,         flag:'🎊', color:'#ffe0b2'},
+];
+
+// 편집 가능한 퀴즈 데이터 (딥 카피로 관리)
+let QUIZZES = {
+  '일본':       [{q:'일본의 전통 의복으로 긴 소매가 특징인 옷은 무엇인가요?',                   ans:1, opts:['사리','기모노','한복','아오자이']},
+                 {q:'일본의 전통 음식으로 생선과 밥을 함께 먹는 요리는?',                       ans:2, opts:['우동','라멘','스시(초밥)','덴푸라']},
+                 {q:'일본이 속한 대륙은 어디인가요?',                                           ans:0, opts:['아시아','유럽','아프리카','아메리카']}],
+  '중국':       [{q:'중국의 전통 주거 형태로 네모난 마당 중심에 여러 가족이 사는 집은?',         ans:2, opts:['이글루','게르','사합원','다다미']},
+                 {q:'중국의 전통 음식으로 밀가루 반죽으로 만들어 쪄 먹는 음식은?',               ans:1, opts:['피자','만두','타코','카레']},
+                 {q:'중국이 속한 대륙은 어디인가요?',                                           ans:0, opts:['아시아','아프리카','아메리카','오세아니아']}],
+  '인도':       [{q:'인도 여성들이 긴 천을 몸에 두르는 전통 의복은?',                           ans:3, opts:['기모노','아가다','한복','사리']},
+                 {q:'인도의 대표 음식으로 향신료를 넣어 만든 요리는?',                           ans:0, opts:['카레','피자','타코','스시']},
+                 {q:'인도가 속한 대륙은 어디인가요?',                                           ans:0, opts:['아시아','유럽','아메리카','아프리카']}],
+  '베트남':     [{q:'베트남의 유명한 전통 쌀국수 요리 이름은?',                                 ans:2, opts:['우동','스파게티','쌀국수(퍼)','라멘']},
+                 {q:'베트남 사람들이 주로 먹는 주식은 무엇인가요?',                             ans:1, opts:['밀','쌀','감자','옥수수']},
+                 {q:'베트남이 속한 대륙은 어디인가요?',                                         ans:0, opts:['아시아','아프리카','유럽','아메리카']}],
+  '태국':       [{q:'태국의 전통 인사로 두 손을 모아 고개를 숙이는 인사법은?',                   ans:1, opts:['살람','와이','보우','나마스테']},
+                 {q:'태국의 유명한 쌀국수 볶음 요리는?',                                         ans:3, opts:['나시고렝','비빔밥','차한','팟타이']},
+                 {q:'태국이 속한 대륙은 어디인가요?',                                           ans:0, opts:['아시아','유럽','아메리카','오세아니아']}],
+  '영국':       [{q:'영국에서 오후에 차와 함께 즐기는 전통 식사 문화는?',                       ans:2, opts:['사우나','시에스타','애프터눈 티','파에야']},
+                 {q:'영국의 수도는 어디인가요?',                                                 ans:0, opts:['런던','파리','베를린','마드리드']},
+                 {q:'영국이 속한 대륙은 어디인가요?',                                           ans:1, opts:['아시아','유럽','아프리카','아메리카']}],
+  '프랑스':     [{q:'프랑스의 대표 빵으로 길고 딱딱한 껍질이 특징인 빵은?',                     ans:1, opts:['토르티야','바게트','난','피타']},
+                 {q:'프랑스 파리에 있는 세계적으로 유명한 철탑은?',                             ans:0, opts:['에펠탑','자유의 여신상','피사의 탑','빅벤']},
+                 {q:'프랑스가 속한 대륙은 어디인가요?',                                         ans:1, opts:['아시아','유럽','아프리카','아메리카']}],
+  '이탈리아':   [{q:'이탈리아에서 유래한 음식으로 납작한 빵에 치즈와 토마토를 얹은 것은?',       ans:2, opts:['타코','스시','피자','만두']},
+                 {q:'이탈리아의 수로(운하)가 발달한 물의 도시는?',                               ans:3, opts:['로마','밀라노','나폴리','베네치아']},
+                 {q:'이탈리아가 속한 대륙은 어디인가요?',                                       ans:1, opts:['아시아','유럽','아프리카','아메리카']}],
+  '독일':       [{q:'독일의 유명한 맥주 축제로 매년 뮌헨에서 열리는 것은?',                     ans:0, opts:['옥토버페스트','카니발','삼바축제','봄축제']},
+                 {q:'독일의 전통 음식으로 돼지고기로 만든 소시지는?',                           ans:2, opts:['초리소','살라미','브라트부르스트','페퍼로니']},
+                 {q:'독일이 속한 대륙은 어디인가요?',                                           ans:1, opts:['아시아','유럽','아메리카','오세아니아']}],
+  '스페인':     [{q:'스페인의 전통 춤으로 화려한 복장과 빠른 리듬이 특징인 춤은?',               ans:3, opts:['삼바','탱고','살사','플라멩코']},
+                 {q:'스페인의 전통 쌀 요리로 해산물과 함께 먹는 음식은?',                       ans:1, opts:['리조또','파에야','덮밥','볶음밥']},
+                 {q:'스페인이 속한 대륙은 어디인가요?',                                         ans:1, opts:['아시아','유럽','아메리카','아프리카']}],
+  '이집트':     [{q:'이집트에 있는 세계 7대 불가사의 중 하나로 왕의 무덤인 건축물은?',           ans:0, opts:['피라미드','콜로세움','타지마할','만리장성']},
+                 {q:'이집트를 남북으로 흐르는 세계에서 가장 긴 강은?',                           ans:2, opts:['아마존강','라인강','나일강','미시시피강']},
+                 {q:'이집트가 속한 대륙은 어디인가요?',                                         ans:1, opts:['아시아','아프리카','유럽','아메리카']}],
+  '케냐':       [{q:'케냐 사바나에 사는 동물로 육지에서 가장 빠른 동물은?',                     ans:0, opts:['치타','사자','코끼리','기린']},
+                 {q:'케냐의 마사이족이 전통적으로 사는 집의 형태는?',                           ans:1, opts:['이글루','초가집','사합원','아파트']},
+                 {q:'케냐가 속한 대륙은 어디인가요?',                                           ans:1, opts:['아시아','아프리카','유럽','아메리카']}],
+  '나이지리아': [{q:'나이지리아 남성들이 입는 전통 의복으로 밝은 색 긴 셔츠는?',                 ans:2, opts:['기모노','사리','아가다(다시키)','토브']},
+                 {q:'나이지리아의 수도는 어디인가요?',                                           ans:0, opts:['아부자','카이로','나이로비','라고스']},
+                 {q:'나이지리아가 속한 대륙은 어디인가요?',                                     ans:1, opts:['아시아','아프리카','유럽','아메리카']}],
+  '미국':       [{q:'미국의 대표 음식으로 빵 사이에 고기와 채소를 넣은 음식은?',                 ans:1, opts:['타코','햄버거','스시','피자']},
+                 {q:'미국 뉴욕에 있는 유명한 동상으로 프랑스가 선물한 것은?',                   ans:0, opts:['자유의 여신상','콜로세움','에펠탑','피라미드']},
+                 {q:'미국이 속한 대륙은 어디인가요?',                                           ans:2, opts:['아시아','유럽','아메리카','아프리카']}],
+  '브라질':     [{q:'브라질의 전통 춤으로 화려한 삼바 카니발 축제로 유명한 춤은?',               ans:0, opts:['삼바','플라멩코','왈츠','탱고']},
+                 {q:'브라질의 공식 언어는 무엇인가요?',                                         ans:2, opts:['스페인어','영어','포르투갈어','불어']},
+                 {q:'브라질이 속한 대륙은 어디인가요?',                                         ans:2, opts:['아시아','유럽','아메리카','아프리카']}],
+  '멕시코':     [{q:'멕시코의 전통 음식으로 옥수수 납작빵에 재료를 싸서 먹는 것은?',             ans:1, opts:['스시','타코','만두','피자']},
+                 {q:'멕시코의 전통 챙 넓은 모자는?',                                             ans:3, opts:['베레모','탑햇','터번','솜브레로']},
+                 {q:'멕시코가 속한 대륙은 어디인가요?',                                         ans:2, opts:['아시아','유럽','아메리카','아프리카']}],
+  '캐나다':     [{q:'캐나다 국기에 그려진 나뭇잎은 무엇인가요?',                                 ans:0, opts:['단풍잎','올리브잎','소나무잎','참나무잎']},
+                 {q:'캐나다의 국민 스포츠로 겨울 얼음판에서 하는 스포츠는?',                     ans:2, opts:['축구','야구','아이스하키','럭비']},
+                 {q:'캐나다가 속한 대륙은 어디인가요?',                                         ans:2, opts:['아시아','유럽','아메리카','아프리카']}],
+  '호주':       [{q:'호주에만 사는 동물로 배에 주머니가 있어 새끼를 키우는 동물은?',             ans:1, opts:['판다','캥거루','코끼리','왈라비']},
+                 {q:'호주의 원주민을 무엇이라고 부르나요?',                                     ans:0, opts:['애보리진','마오리족','이누이트','마사이족']},
+                 {q:'호주가 속한 대륙은 어디인가요?',                                           ans:3, opts:['아시아','아프리카','아메리카','오세아니아']}],
+  '뉴질랜드':   [{q:'뉴질랜드의 원주민 민족을 무엇이라고 하나요?',                               ans:2, opts:['이누이트','애보리진','마오리족','마사이족']},
+                 {q:'뉴질랜드의 국조(나라새)로 날지 못하는 새는?',                               ans:1, opts:['타조','키위새','펭귄','에뮤']},
+                 {q:'뉴질랜드가 속한 대륙은 어디인가요?',                                       ans:3, opts:['아시아','아프리카','아메리카','오세아니아']}],
+  '사우디아라비아':[{q:'사우디아라비아 남성들이 입는 흰색 전통 의복은?',                         ans:0, opts:['토브(쑤브)','기모노','한복','사리']},
+                 {q:'사우디아라비아의 종교는 무엇인가요?',                                       ans:2, opts:['불교','힌두교','이슬람교','기독교']},
+                 {q:'사우디아라비아가 속한 대륙은 어디인가요?',                                 ans:0, opts:['아시아','유럽','아프리카','아메리카']}],
+};
+
+const CHANCE_CARDS_DEFAULT = [
+  {icon:'💡', name:'힌트 획득!',   desc:'힌트권 1개를 얻었습니다!\n퀴즈를 풀 때 힌트를 사용하면 오답 보기 일부가 지워집니다.', effect:'hint',         enabled:true},
+  {icon:'✈️', name:'무료 여행!',   desc:'주사위 없이 임의의 나라로 이동합니다!\n이동 후 그 나라의 문제를 풀 수 있습니다.',                effect:'travel',       enabled:true},
+  {icon:'🔄', name:'한 번 더!',    desc:'이번 차례가 끝난 후 한 번 더 주사위를 굴릴 수 있습니다!',                                         effect:'extra_turn',   enabled:true},
+  {icon:'⭐', name:'보너스 점수!', desc:'보너스 점수를 획득합니다!',                                                                        effect:'bonus_score',  enabled:true},
+  {icon:'🔀', name:'위치 교환!',   desc:'다른 플레이어와 위치를 교환합니다!',                                                               effect:'swap',         enabled:true},
+  {icon:'💰', name:'2배 점수!',    desc:'다음 퀴즈에서 정답을 맞히면 점수가 2배가 됩니다!',                                                 effect:'double_score', enabled:true},
+  {icon:'🚀', name:'3칸 전진!',    desc:'앞으로 3칸 더 이동합니다!',                                                                        effect:'move_forward', enabled:true},
+  {icon:'😴', name:'차례 쉬기',    desc:'다음 차례를 쉽니다. 잠시 기다리세요...',                                                           effect:'skip_turn',    enabled:true},
+];
+let CHANCE_CARDS = CHANCE_CARDS_DEFAULT.map(c => ({...c}));
+
+const PIP_COORDS = {
+  1:[[50,50]],
+  2:[[75,25],[25,75]],
+  3:[[75,25],[50,50],[25,75]],
+  4:[[25,25],[75,25],[25,75],[75,75]],
+  5:[[25,25],[75,25],[50,50],[25,75],[75,75]],
+  6:[[25,25],[75,25],[25,50],[75,50],[25,75],[75,75]],
+};
+const FACE_TRANSFORMS = {
+  1:'rotateX(720deg) rotateY(720deg)',
+  2:'rotateX(810deg) rotateY(720deg)',
+  3:'rotateX(720deg) rotateY(630deg)',
+  4:'rotateX(720deg) rotateY(810deg)',
+  5:'rotateX(630deg) rotateY(720deg)',
+  6:'rotateX(720deg) rotateY(900deg)',
+};
+
+// ════════════════════════════════════════════════════
+// 설정 UI 상태
+// ════════════════════════════════════════════════════
+
+let CFG = {
+  numPlayers: 2,
+  playerNames: ['플레이어 1','플레이어 2','플레이어 3','플레이어 4'],
+  rounds: 10,
+  qscore: 3,
+  passbonus: 2,
+  chancebonus: 3,
+  targetScore: 0,   // 0 = 없음
+  hintRemove: 2,
+};
+
+let _selectedCountry = null;
+
+// ── 탭 전환 ──
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', b.getAttribute('onclick').includes(id));
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── 플레이어 수 ──
+function setNumPlayers(n) {
+  CFG.numPlayers = n;
+  document.querySelectorAll('.num-btn').forEach((b,i) => b.classList.toggle('sel', i+1 === n));
+  [0,1,2,3].forEach(i => {
+    const row = document.getElementById('pname-row-' + i);
+    if (row) row.style.display = i < n ? '' : 'none';
+  });
+}
+
+// ── 슬라이더 동기화 ──
+function syncRange(key) {
+  const val = parseInt(document.getElementById('rng-' + key).value);
+  document.getElementById('val-' + key).textContent = val;
+  CFG[key] = val;
+}
+
+// ── 목표 점수 ──
+document.getElementById('sel-target').addEventListener('change', function() {
+  const cw = document.getElementById('target-custom-wrap');
+  cw.style.display = this.value === 'custom' ? '' : 'none';
+});
+
+// ── 찬스 카드 설정 초기화 ──
+function buildChanceGrid() {
+  const grid = document.getElementById('chance-grid');
+  grid.innerHTML = '';
+  CHANCE_CARDS.forEach((card, i) => {
+    const div = document.createElement('div');
+    div.className = 'chance-card' + (card.enabled ? '' : ' off');
+    div.id = 'chance-card-' + i;
+    div.innerHTML =
+      '<span class="cc-icon">' + card.icon + '</span>' +
+      '<div class="cc-txt"><div class="cc-name">' + card.name + '</div><div class="cc-desc">' + card.desc.replace(/\n/g,' ') + '</div></div>' +
+      '<label class="toggle-sw">' +
+        '<input type="checkbox"' + (card.enabled ? ' checked' : '') + ' onchange="toggleChance(' + i + ',this.checked)">' +
+        '<div class="sw-track"></div>' +
+        '<div class="sw-knob"></div>' +
+      '</label>';
+    grid.appendChild(div);
+  });
+}
+function toggleChance(i, val) {
+  const enabled = CHANCE_CARDS.filter((c,j) => j !== i && c.enabled).length;
+  if (!val && enabled < 1) {
+    alert('최소 1개의 찬스 카드는 활성화되어야 합니다.');
+    const inp = document.querySelector('#chance-card-' + i + ' input');
+    inp.checked = true;
+    return;
+  }
+  CHANCE_CARDS[i].enabled = val;
+  document.getElementById('chance-card-' + i).className = 'chance-card' + (val ? '' : ' off');
+}
+
+// ── 퀴즈 편집 UI ──
+function buildCountryList() {
+  const el = document.getElementById('country-list');
+  el.innerHTML = '';
+  const countries = BOARD_CELLS.filter(c => c.type === 'country');
+  countries.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'cl-item' + (c.name === _selectedCountry ? ' active' : '');
+    div.innerHTML = '<span class="cf">' + c.flag + '</span>' + c.name;
+    div.onclick = () => selectCountry(c.name);
+    el.appendChild(div);
+  });
+}
+function selectCountry(name) {
+  _selectedCountry = name;
+  document.getElementById('quiz-form-wrap').innerHTML = '';
+  buildCountryList();
+  renderQuizList(name);
+  const cell = BOARD_CELLS.find(c => c.name === name);
+  document.getElementById('qr-title').textContent = (cell ? cell.flag + ' ' : '') + name + ' 문제 목록';
+}
+function renderQuizList(name) {
+  const el = document.getElementById('quiz-list-el');
+  el.innerHTML = '';
+  const list = QUIZZES[name] || [];
+  if (list.length === 0) {
+    el.innerHTML = '<div style="color:var(--sub);font-size:13px;padding:16px;text-align:center">문제가 없습니다. 추가해보세요!</div>';
+    return;
+  }
+  list.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'quiz-item';
+    div.id = 'qi-' + i;
+    const optsHtml = q.opts.map((o,j) =>
+      '<span class="qi-opt' + (j === q.ans ? ' ans' : '') + '">' + ['①','②','③','④'][j] + ' ' + o + '</span>'
+    ).join('');
+    div.innerHTML =
+      '<div class="qi-question">' + (i+1) + '. ' + q.q + '</div>' +
+      '<div class="qi-opts">' + optsHtml + '</div>' +
+      '<div class="qi-actions">' +
+        '<button class="qi-edit-btn" onclick="openEditQuizForm(' + i + ')">✏️ 수정</button>' +
+        (list.length > 1 ? '<button class="qi-del-btn" onclick="deleteQuiz(' + i + ')">🗑 삭제</button>' : '') +
+      '</div>';
+    el.appendChild(div);
+  });
+}
+
+let _editingIdx = null;
+function openAddQuizForm() {
+  if (!_selectedCountry) { alert('먼저 왼쪽에서 나라를 선택하세요.'); return; }
+  _editingIdx = null;
+  showQuizForm({q:'', ans:0, opts:['','','','']});
+}
+function openEditQuizForm(idx) {
+  _editingIdx = idx;
+  const q = QUIZZES[_selectedCountry][idx];
+  showQuizForm(q);
+}
+function showQuizForm(q) {
+  const wrap = document.getElementById('quiz-form-wrap');
+  const optsHtml = q.opts.map((o, i) =>
+    '<div class="qf-opt-row">' +
+      '<input type="radio" name="qf-ans" value="' + i + '"' + (i === q.ans ? ' checked' : '') + '> ' +
+      '<input type="text" class="qf-opt-inp" id="qf-opt-' + i + '" value="' + o + '" placeholder="보기 ' + (i+1) + '">' +
+    '</div>'
+  ).join('');
+  wrap.innerHTML =
+    '<div class="quiz-form">' +
+      '<div class="qf-row"><label>문제</label><textarea class="qf-inp" id="qf-q" rows="2" placeholder="문제를 입력하세요">' + q.q + '</textarea></div>' +
+      '<div class="qf-row"><label>보기 (정답 라디오 버튼 선택)</label><div class="qf-opts-grid">' + optsHtml + '</div></div>' +
+      '<div class="qf-actions">' +
+        '<button class="qf-save-btn" onclick="saveQuizForm()">💾 저장</button>' +
+        '<button class="qf-cancel-btn" onclick="cancelQuizForm()">취소</button>' +
+      '</div>' +
+    '</div>';
+}
+function saveQuizForm() {
+  const q = document.getElementById('qf-q').value.trim();
+  if (!q) { alert('문제를 입력하세요.'); return; }
+  const opts = [0,1,2,3].map(i => document.getElementById('qf-opt-' + i).value.trim());
+  if (opts.some(o => !o)) { alert('보기를 모두 입력하세요.'); return; }
+  const ansEl = document.querySelector('input[name="qf-ans"]:checked');
+  const ans = ansEl ? parseInt(ansEl.value) : 0;
+  const newQ = {q, ans, opts};
+  if (!QUIZZES[_selectedCountry]) QUIZZES[_selectedCountry] = [];
+  if (_editingIdx === null) {
+    QUIZZES[_selectedCountry].push(newQ);
+  } else {
+    QUIZZES[_selectedCountry][_editingIdx] = newQ;
+  }
+  cancelQuizForm();
+  renderQuizList(_selectedCountry);
+}
+function cancelQuizForm() {
+  document.getElementById('quiz-form-wrap').innerHTML = '';
+  _editingIdx = null;
+}
+function deleteQuiz(idx) {
+  if (!confirm('이 문제를 삭제할까요?')) return;
+  QUIZZES[_selectedCountry].splice(idx, 1);
+  renderQuizList(_selectedCountry);
+}
+
+// ── 게임 시작 ──
+function onStartClick() {
+  // 설정 수집 (numPlayers는 setNumPlayers() 버튼 클릭으로 이미 CFG에 반영됨)
+  for (let i = 0; i < 4; i++) {
+    const v = document.getElementById('pname-' + i)?.value?.trim();
+    if (v) CFG.playerNames[i] = v;
+  }
+  CFG.rounds      = parseInt(document.getElementById('rng-rounds').value);
+  CFG.qscore      = parseInt(document.getElementById('rng-qscore').value);
+  CFG.passbonus   = parseInt(document.getElementById('rng-passbonus').value);
+  CFG.chancebonus = parseInt(document.getElementById('rng-chancebonus').value);
+  CFG.hintRemove  = parseInt(document.getElementById('sel-hint').value);
+
+  const selT = document.getElementById('sel-target').value;
+  if (selT === 'custom') {
+    CFG.targetScore = parseInt(document.getElementById('inp-target-custom').value) || 0;
+  } else {
+    CFG.targetScore = parseInt(selT);
+  }
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'flex';
+  startGame();
+}
+
+// ════════════════════════════════════════════════════
+// 보드 좌표
+// ════════════════════════════════════════════════════
+
+const B = 700, C = 84, S = 76;
+function getCellRect(i) {
+  if (i === 0)  return {x:0,     y:B-C,   w:C, h:C, side:'cor'};
+  if (i <= 7)   return {x:C+(i-1)*S, y:B-C, w:S, h:C, side:'bot'};
+  if (i === 8)  return {x:B-C,   y:B-C,   w:C, h:C, side:'cor'};
+  if (i <= 15)  return {x:B-C,   y:B-C-(i-8)*S, w:C, h:S, side:'rgt'};
+  if (i === 16) return {x:B-C,   y:0,     w:C, h:C, side:'cor'};
+  if (i <= 23)  return {x:B-C-(i-16)*S, y:0, w:S, h:C, side:'top'};
+  if (i === 24) return {x:0,     y:0,     w:C, h:C, side:'cor'};
+  if (i <= 31)  return {x:0,     y:C+(i-25)*S, w:C, h:S, side:'lft'};
+  return null;
+}
+function getCellCenter(i) { const r = getCellRect(i); return {x:r.x+r.w/2, y:r.y+r.h/2}; }
+const P_OFF = [[-8,-8],[8,-8],[-8,8],[8,8]];
+function getPiecePos(pi, pos) {
+  const c = getCellCenter(pos);
+  return {left:c.x+P_OFF[pi][0]-13, top:c.y+P_OFF[pi][1]-13};
+}
+
+// ════════════════════════════════════════════════════
+// 게임 상태
+// ════════════════════════════════════════════════════
+
+let GS = {};
+function initState() {
+  GS = {
+    numPlayers: CFG.numPlayers,
+    players: Array.from({length:CFG.numPlayers}, (_,i) => ({
+      name: CFG.playerNames[i],
+      color: PLAYER_COLORS[i],
+      position: 0,
+      score: 0,
+      hints: 0,
+      skipNext: false,
+      doubleScore: false,
+    })),
+    curIdx: 0,
+    turnCount: 0,
+    maxTurns: CFG.numPlayers * CFG.rounds,
+    isRolling: false,
+    extraTurn: false,
+    _quizResolve: null,
+    _chanceResolve: null,
+    _pendingChance: null,
+    _activeQuiz: null,
+  };
+}
+
+// ════════════════════════════════════════════════════
+// 유틸
+// ════════════════════════════════════════════════════
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+let _toastTimer = null;
+function showToast(msg, dur=2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.display = 'block';
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.style.display = 'none'; }, dur);
+}
+function showTargetBanner(pl) {
+  const el = document.getElementById('target-banner');
+  el.innerHTML = '🏆 ' + pl.name + ' 목표 점수 달성! (' + pl.score + '점)<br><span style="font-size:14px;opacity:.8">게임이 종료됩니다!</span>';
+  el.style.display = 'block';
+}
+
+// ════════════════════════════════════════════════════
+// 초기화
+// ════════════════════════════════════════════════════
+
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.querySelectorAll('.cell,.piece').forEach(el => el.remove());
+  for (let i = 0; i < 32; i++) {
+    const cell = BOARD_CELLS[i]; const r = getCellRect(i);
+    const div = document.createElement('div');
+    div.className = 'cell ' + r.side; div.id = 'cell-' + i;
+    div.style.cssText = 'left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px;background:'+cell.color+';';
+    let inner = '';
+    if (cell.type === 'country')
+      inner = '<div class="cell-inner"><span class="c-flag">'+cell.flag+'</span><span class="c-name">'+cell.name+'</span><span class="c-cont">'+cell.cont+'</span></div>';
+    else if (cell.type === 'chance')
+      inner = '<div class="cell-inner"><span class="c-flag">🎊</span><span class="c-name" style="color:#e65100;font-weight:900">찬스</span></div>';
+    else if (cell.type === 'start')
+      inner = '<div class="cell-inner"><span style="font-size:22px">🏁</span><span class="c-name" style="color:#1b5e20;font-weight:900;font-size:9px">출발</span><span class="c-cont" style="font-size:7px">통과+'+CFG.passbonus+'점</span></div>';
+    else
+      inner = '<div class="cell-inner"><span style="font-size:22px">'+cell.flag+'</span><span class="c-name" style="font-size:7px;white-space:pre-line;text-align:center">'+cell.name+'</span></div>';
+    div.innerHTML = inner;
+    board.appendChild(div);
+  }
+}
+function buildDice() {
+  ['die1','die2'].forEach(id => {
+    const die = document.getElementById(id); die.innerHTML = '';
+    ['f1','f2','f3','f4','f5','f6'].forEach((fc,fi) => {
+      const face = document.createElement('div'); face.className = 'face ' + fc;
+      (PIP_COORDS[fi+1] || []).forEach(([px,py]) => {
+        const pip = document.createElement('div'); pip.className = 'pip';
+        pip.style.cssText = 'left:'+px+'%;top:'+py+'%;'; face.appendChild(pip);
+      });
+      die.appendChild(face);
+    });
+    die.style.transform = FACE_TRANSFORMS[1];
+  });
+}
+function buildBoardDice() {
+  ['bdie1','bdie2'].forEach(id => {
+    const die = document.getElementById(id); die.innerHTML = '';
+    ['f1','f2','f3','f4','f5','f6'].forEach((fc, fi) => {
+      const face = document.createElement('div');
+      face.className = 'bface ' + fc;
+      (PIP_COORDS[fi+1] || []).forEach(([px,py]) => {
+        const pip = document.createElement('div');
+        pip.className = 'bpip';
+        pip.style.cssText = 'left:'+px+'%;top:'+py+'%;';
+        face.appendChild(pip);
+      });
+      die.appendChild(face);
+    });
+    die.style.transform = FACE_TRANSFORMS[1];
+  });
+}
+function buildPieces() {
+  const board = document.getElementById('board');
+  for (let p = 0; p < GS.numPlayers; p++) {
+    const piece = document.createElement('div'); piece.className = 'piece'; piece.id = 'piece-' + p;
+    piece.textContent = p+1; piece.style.background = PLAYER_COLORS[p];
+    board.appendChild(piece); updatePiecePos(p);
+  }
+}
+function buildPlayerCards() {
+  const c = document.getElementById('player-cards'); c.innerHTML = '';
+  for (let p = 0; p < GS.numPlayers; p++) {
+    const div = document.createElement('div'); div.className = 'pcard'; div.id = 'pcard-' + p;
+    c.appendChild(div);
+  }
+  updatePlayerCards();
+}
+
+// ════════════════════════════════════════════════════
+// 렌더링
+// ════════════════════════════════════════════════════
+
+function updatePiecePos(pi) {
+  const el = document.getElementById('piece-' + pi); if (!el) return;
+  const pos = getPiecePos(pi, GS.players[pi].position);
+  el.style.left = pos.left + 'px'; el.style.top = pos.top + 'px';
+}
+function updateAllPieces() { for (let p = 0; p < GS.numPlayers; p++) updatePiecePos(p); }
+function highlightCell(i) {
+  const el = document.getElementById('cell-' + i); if (!el) return;
+  el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl');
+  setTimeout(() => el.classList.remove('hl'), 450);
+}
+function updatePlayerCards() {
+  for (let p = 0; p < GS.numPlayers; p++) {
+    const el = document.getElementById('pcard-' + p); if (!el) continue;
+    const pl = GS.players[p];
+    el.className = 'pcard' + (p === GS.curIdx ? ' active' : '');
+    el.innerHTML =
+      '<div class="pdot" style="background:'+pl.color+'">'+(p+1)+'</div>' +
+      '<div class="pinfo"><div class="pname">'+pl.name+'</div>' +
+        '<div class="pscore"><span class="sn">'+pl.score+'</span>점' +
+          (CFG.targetScore > 0 ? ' <span style="font-size:10px;color:rgba(255,255,255,.45)">/ '+CFG.targetScore+'점 목표</span>' : '') +
+          (pl.skipNext ? ' <span class="phint-badge">쉬기</span>' : '') +
+          (pl.doubleScore ? ' <span class="phint-badge" style="background:rgba(255,215,0,.3);color:#ffd700">2배</span>' : '') +
+        '</div>' +
+      '</div>' +
+      (pl.hints > 0 ? '<span class="phint-badge">💡'+pl.hints+'</span>' : '');
+  }
+}
+function updateTurnInfo() {
+  const round = Math.floor(GS.turnCount / GS.numPlayers) + 1;
+  const maxRound = CFG.rounds;
+  document.getElementById('turn-round').textContent = '라운드 ' + round + ' / ' + maxRound;
+  const pl = GS.players[GS.curIdx];
+  document.getElementById('turn-player').textContent = pl.name + '의 차례';
+  document.getElementById('turn-player').style.color = pl.color;
+  const hBtn = document.getElementById('hint-use-btn');
+  hBtn.textContent = pl.hints > 0 ? '💡 힌트 사용 (' + pl.hints + '개)' : '힌트 없음';
+  hBtn.disabled = true;
+}
+
+async function animateBoardDice(r1, r2) {
+  const overlay = document.getElementById('board-dice-overlay');
+  const scene1  = document.getElementById('bdie-scene1');
+  const scene2  = document.getElementById('bdie-scene2');
+  const d1      = document.getElementById('bdie1');
+  const d2      = document.getElementById('bdie2');
+  const shad1   = document.getElementById('bdie-shadow1');
+  const shad2   = document.getElementById('bdie-shadow2');
+
+  const board = document.getElementById('board');
+  const br    = board.getBoundingClientRect();
+  const btn   = document.getElementById('roll-btn');
+  const btnR  = btn.getBoundingClientRect();
+
+  const sz = 80;
+  const cx = br.left + br.width  / 2;
+  const cy = br.top  + br.height / 2;
+  const sx = btnR.left + btnR.width / 2 - sz / 2;
+  const sy = btnR.top  - sz / 2;
+
+  // 이전 애니메이션 완전 제거
+  [scene1, scene2, d1, d2].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  d1.style.transform = d2.style.transform = 'rotateX(0deg) rotateY(0deg)';
+  scene1.style.cssText = `left:${sx}px;top:${sy}px;opacity:1;`;
+  scene2.style.cssText = `left:${sx}px;top:${sy}px;opacity:1;`;
+  shad1.style.display = shad2.style.display = 'none';
+  overlay.style.display = 'block';
+
+  // FACE_TRANSFORMS에서 rx, ry 파싱
+  function parseFT(n) {
+    const m = FACE_TRANSFORMS[n].match(/rotateX\(([-\d]+)deg\) rotateY\(([-\d]+)deg\)/);
+    return { rx: +m[1], ry: +m[2] };
+  }
+  // rx2 이후로 연속 전진하면서 result 면에 닿는 가장 가까운 각도 계산
+  function continuousAngle(current, target) {
+    return target + Math.ceil((current - target) / 360) * 360;
+  }
+
+  const rnd  = () => Math.random();
+  const sign = () => rnd() > 0.5 ? 1 : -1;
+
+  // 주사위 1개의 던지기 애니메이션 파라미터 + Animation 객체를 생성해 반환
+  function throwOne(scene, die, result, baseEx, baseEy, delayMs) {
+    const ft  = parseFT(result);
+    const ex  = baseEx + (rnd()-0.5) * 22;
+    const ey  = baseEy + (rnd()-0.5) * 14;
+
+    // 포물선 꼭짓점: 보드 상단 부근, 좌우로 랜덤 벗어남
+    const apexT = 0.22 + rnd() * 0.14;
+    const apexX = sx + (ex - sx) * apexT + (rnd()-0.5) * 160;
+    const apexY = br.top - 10 + rnd() * br.height * 0.20;
+
+    // 착지 타이밍 & 바운스
+    const landT  = 0.54 + rnd() * 0.14;
+    const landOs = 12 + rnd() * 20;      // 착지 시 약간 아래로 내려갔다가
+    const slideX = (rnd()-0.5) * 22;     // 착지 시 옆으로 미끄러짐
+    const b1h    = 6 + rnd() * 18;       // 1차 바운스 높이
+    const b1t    = landT + 0.07 + rnd() * 0.05;
+    const b2h    = 1.5 + rnd() * 7;
+    const b2t    = b1t + 0.05 + rnd() * 0.04;
+    const DUR    = 1100 + rnd() * 420;
+
+    // 위치 키프레임 — linear 이징으로 물리 느낌
+    const posKF = [
+      {left:`${sx}px`,          top:`${sy}px`,           offset:0},
+      {left:`${apexX}px`,       top:`${apexY}px`,        offset:apexT},
+      {left:`${ex+slideX}px`,   top:`${ey+landOs}px`,    offset:landT},
+      {left:`${ex+slideX*0.4}px`, top:`${ey-b1h}px`,     offset:b1t},
+      {left:`${ex+slideX*0.1}px`, top:`${ey+b2h*0.5}px`, offset:b2t},
+      {left:`${ex}px`,          top:`${ey-b2h*0.25}px`,  offset:b2t + 0.05},
+      {left:`${ex}px`,          top:`${ey}px`,            offset:1},
+    ];
+
+    // 회전 키프레임 — 공중에서 격렬하게 텀블링, 착지 후 급격히 감속
+    const rx1 = (200 + rnd()*300) * sign();
+    const ry1 = (200 + rnd()*300) * sign();
+    const rz1 = (35  + rnd()*90)  * sign();
+    // 공중 회전량: apexT ~ landT 구간에서 추가 회전
+    const rx2 = rx1 + (100 + rnd()*220) * sign();
+    const ry2 = ry1 + (100 + rnd()*220) * sign();
+    const rz2 = rz1 * (0.25 + rnd()*0.35);
+
+    // 착지 후 result 면으로 연속 회전 (역방향 없이)
+    const fRx = continuousAngle(rx2, ft.rx);
+    const fRy = continuousAngle(ry2, ft.ry);
+    const fRz = continuousAngle(rz2, 0); // Z는 0으로 정착
+
+    const rotKF = [
+      {transform:`rotateX(0deg) rotateY(0deg) rotateZ(0deg)`,                    offset:0},
+      {transform:`rotateX(${rx1}deg) rotateY(${ry1}deg) rotateZ(${rz1}deg)`,     offset:0.35 + rnd()*0.06},
+      {transform:`rotateX(${rx2}deg) rotateY(${ry2}deg) rotateZ(${rz2}deg)`,     offset:landT + 0.03},
+      {transform:`rotateX(${fRx}deg) rotateY(${fRy}deg) rotateZ(${fRz}deg)`,     offset:1},
+    ];
+
+    const posAnim = scene.animate(posKF, {
+      duration:DUR, delay:delayMs, fill:'forwards', easing:'linear'
+    });
+    const rotAnim = die.animate(rotKF, {
+      duration:DUR, delay:delayMs, fill:'forwards',
+      easing:'cubic-bezier(0.2, 0, 0.5, 1)' // 처음 빠르게, 후반 급감속
+    });
+
+    return { posAnim, rotAnim, ex, ey, DUR };
+  }
+
+  // 두 주사위를 약간 시차를 두고 던짐
+  const delay2 = 55 + rnd() * 110;
+  const t1 = throwOne(scene1, d1, r1, cx - sz - 10, cy - sz/2 - 8,  0);
+  const t2 = throwOne(scene2, d2, r2, cx + 10,      cy - sz/2 + 2,  delay2);
+
+  await Promise.all([t1.posAnim.finished, t1.rotAnim.finished,
+                     t2.posAnim.finished, t2.rotAnim.finished]);
+
+  // fill:'forwards' effect 제거 후 inline style로 확정
+  [t1.posAnim, t1.rotAnim, t2.posAnim, t2.rotAnim].forEach(a => a.cancel());
+
+  scene1.style.left = t1.ex+'px'; scene1.style.top = t1.ey+'px';
+  scene2.style.left = t2.ex+'px'; scene2.style.top = t2.ey+'px';
+  d1.style.transform = FACE_TRANSFORMS[r1];
+  d2.style.transform = FACE_TRANSFORMS[r2];
+
+  [[shad1, t1], [shad2, t2]].forEach(([s, t]) => {
+    s.style.cssText = `left:${t.ex+4}px;top:${t.ey+sz-4}px;display:block;`;
+  });
+}
+
+async function hideBoardDice() {
+  const overlay = document.getElementById('board-dice-overlay');
+  const scene1  = document.getElementById('bdie-scene1');
+  const scene2  = document.getElementById('bdie-scene2');
+  const shad1   = document.getElementById('bdie-shadow1');
+  const shad2   = document.getElementById('bdie-shadow2');
+
+  // fill:'forwards'로 fade-out 후 cancel() — overlay.display='none'과 JS동기 실행이라 플리커 없음
+  const a1 = scene1.animate([{opacity:1},{opacity:0}], {duration:300, fill:'forwards'});
+  const a2 = scene2.animate([{opacity:1},{opacity:0}], {duration:300, fill:'forwards'});
+  await Promise.all([a1.finished, a2.finished]);
+  a1.cancel(); a2.cancel();   // fill effect 제거 → inline opacity:1 복원
+
+  overlay.style.display = 'none';
+  shad1.style.display = shad2.style.display = 'none';
+  scene1.style.opacity = scene2.style.opacity = '1';
+}
+
+// ── 패널 주사위 결과 정적 표시
+function setPanelDiceResult(r1, r2) {
+  document.getElementById('die1').style.transform = FACE_TRANSFORMS[r1];
+  document.getElementById('die2').style.transform = FACE_TRANSFORMS[r2];
+  document.getElementById('sum-num').textContent = r1 + r2;
+}
+
+// ════════════════════════════════════════════════════
+// 주사위
+// ════════════════════════════════════════════════════
+
+async function animDie(dieEl, result) {
+  dieEl.style.transition = 'none'; dieEl.style.transform = 'rotateX(0deg) rotateY(0deg)';
+  await delay(20);
+  const end = FACE_TRANSFORMS[result];
+  const anim = dieEl.animate([
+    {transform:'rotateX(0deg) rotateY(0deg)'},
+    {transform:'rotateX(380deg) rotateY(260deg) rotateZ(15deg)', offset:.35},
+    {transform:'rotateX(610deg) rotateY(510deg) rotateZ(-8deg)', offset:.72},
+    {transform:end},
+  ], {duration:1400, easing:'ease-out', fill:'forwards'});
+  await anim.finished;
+  dieEl.style.transform = end;
+}
+async function rollDice(r1, r2) {
+  await Promise.all([animDie(document.getElementById('die1'), r1), animDie(document.getElementById('die2'), r2)]);
+  document.getElementById('sum-num').textContent = r1 + r2;
+}
+
+// ════════════════════════════════════════════════════
+// 말 이동
+// ════════════════════════════════════════════════════
+
+async function movePiece(pi, steps) {
+  const pl = GS.players[pi];
+  const stepEl = document.getElementById('step-indicator');
+  stepEl.style.display = 'block';
+  document.getElementById('piece-' + pi).classList.add('cur-piece');
+  for (let i = 0; i < steps; i++) {
+    pl.position = (pl.position + 1) % 32;
+    updatePiecePos(pi); highlightCell(pl.position);
+    stepEl.textContent = (i+1) + ' / ' + steps + ' 칸';
+    await delay(430);
+    if (pl.position === 0 && CFG.passbonus > 0) {
+      pl.score += CFG.passbonus;
+      updatePlayerCards();
+      showToast('🏁 ' + pl.name + ' 출발점 통과! +' + CFG.passbonus + '점');
+      await delay(500);
+    }
+  }
+  stepEl.style.display = 'none';
+  document.getElementById('piece-' + pi).classList.remove('cur-piece');
+  updatePlayerCards();
+}
+
+// ════════════════════════════════════════════════════
+// 게임 흐름
+// ════════════════════════════════════════════════════
+
+function startGame() {
+  initState();
+  buildBoard(); buildDice(); buildBoardDice(); buildPieces(); buildPlayerCards();
+  beginTurn();
+}
+
+function beginTurn() {
+  const pl = GS.players[GS.curIdx];
+  if (pl.skipNext) {
+    pl.skipNext = false; updatePlayerCards();
+    showToast('😴 ' + pl.name + ' 차례를 쉽니다!');
+    setTimeout(advanceTurn, 1800); return;
+  }
+  updateTurnInfo(); updatePlayerCards();
+  document.getElementById('roll-btn').disabled = false;
+}
+
+async function onRollClick() {
+  if (GS.isRolling) return;
+  GS.isRolling = true;
+  document.getElementById('roll-btn').disabled = true;
+
+  const r1 = Math.ceil(Math.random()*6), r2 = Math.ceil(Math.random()*6), sum = r1+r2;
+
+  // 1) 보드 위 주사위 던지기 애니메이션
+  await animateBoardDice(r1, r2);
+  await delay(400);
+
+  // 2) 주사위 눈 확인 후 이동 수 메세지
+  const ol = document.getElementById('move-overlay');
+  document.getElementById('mb-num').textContent = sum;
+  document.getElementById('mb-detail').textContent = '🎲 ' + r1 + '  +  🎲 ' + r2;
+  ol.style.display = 'block';
+  await delay(1800);
+  ol.style.display = 'none';
+
+  // 3) 보드 주사위 사라지고 패널에 결과 표시
+  await hideBoardDice();
+  setPanelDiceResult(r1, r2);
+
+  // 4) 말 이동
+  await movePiece(GS.curIdx, sum);
+  await handleLanding(GS.curIdx, GS.players[GS.curIdx].position);
+  GS.isRolling = false;
+  advanceTurn();
+}
+
+function advanceTurn() {
+  // 목표 점수 체크
+  if (CFG.targetScore > 0) {
+    const winner = GS.players.find(p => p.score >= CFG.targetScore);
+    if (winner) { showTargetBanner(winner); setTimeout(endGame, 2500); return; }
+  }
+  if (GS.extraTurn) {
+    GS.extraTurn = false; updateTurnInfo();
+    document.getElementById('roll-btn').disabled = false;
+    showToast('🔄 ' + GS.players[GS.curIdx].name + ' 한 번 더!'); return;
+  }
+  GS.curIdx = (GS.curIdx + 1) % GS.numPlayers;
+  GS.turnCount++;
+  if (GS.turnCount >= GS.maxTurns) { endGame(); } else { beginTurn(); }
+}
+
+// ════════════════════════════════════════════════════
+// 착지
+// ════════════════════════════════════════════════════
+
+async function handleLanding(pi, cellIdx) {
+  const cell = BOARD_CELLS[cellIdx];
+  if (cell.type === 'country') await showQuiz(pi, cell);
+  else if (cell.type === 'chance') await drawChanceCard(pi);
+}
+
+// ════════════════════════════════════════════════════
+// 퀴즈
+// ════════════════════════════════════════════════════
+
+function showQuiz(pi, cell) {
+  return new Promise(resolve => {
+    GS._quizResolve = resolve;
+    const quizList = QUIZZES[cell.name];
+    if (!quizList || quizList.length === 0) { resolve(); return; }
+    const quiz = quizList[Math.floor(Math.random() * quizList.length)];
+    GS._activeQuiz = quiz;
+    document.getElementById('q-flag').textContent = cell.flag;
+    document.getElementById('q-country').textContent = cell.name;
+    document.getElementById('q-cont').textContent = cell.cont;
+    document.getElementById('q-question').textContent = quiz.q;
+    document.getElementById('q-result').textContent = '';
+    document.getElementById('q-result').className = '';
+    const optsEl = document.getElementById('q-opts');
+    optsEl.innerHTML = '';
+    quiz.opts.forEach((opt, i) => {
+      const btn = document.createElement('button'); btn.className = 'q-opt';
+      btn.textContent = ['①','②','③','④'][i] + ' ' + opt;
+      btn.onclick = () => answerQuiz(i);
+      optsEl.appendChild(btn);
+    });
+    const pl = GS.players[pi];
+    const hBtn = document.getElementById('q-hint-btn');
+    hBtn.disabled = pl.hints <= 0;
+    hBtn.textContent = pl.hints > 0 ? '💡 힌트 사용 ('+pl.hints+'개 보유)' : '💡 힌트 없음';
+    document.getElementById('quiz-modal').style.display = 'flex';
+  });
+}
+
+async function answerQuiz(idx) {
+  const quiz = GS._activeQuiz; if (!quiz) return;
+  const correct = idx === quiz.ans;
+  const pl = GS.players[GS.curIdx];
+  document.querySelectorAll('.q-opt').forEach(b => b.disabled = true);
+  document.querySelectorAll('.q-opt')[quiz.ans].classList.add('correct');
+  if (!correct) document.querySelectorAll('.q-opt')[idx].classList.add('wrong');
+  const resultEl = document.getElementById('q-result');
+  if (correct) {
+    const pts = CFG.qscore * (pl.doubleScore ? 2 : 1);
+    pl.score += pts; pl.doubleScore = false;
+    resultEl.textContent = '🎉 정답! +' + pts + '점'; resultEl.className = 'ok';
+  } else {
+    pl.doubleScore = false;
+    resultEl.textContent = '❌ 틀렸어요! 정답: ' + quiz.opts[quiz.ans]; resultEl.className = 'fail';
+  }
+  document.getElementById('q-hint-btn').disabled = true;
+  updatePlayerCards(); await delay(2200);
+  document.getElementById('quiz-modal').style.display = 'none';
+  GS._activeQuiz = null;
+  if (GS._quizResolve) { GS._quizResolve(); GS._quizResolve = null; }
+}
+
+function useHintInQuiz() {
+  const pl = GS.players[GS.curIdx]; if (pl.hints <= 0) return;
+  const quiz = GS._activeQuiz; if (!quiz) return;
+  pl.hints--;
+  const opts = document.querySelectorAll('.q-opt');
+  const wrongIdxs = [0,1,2,3].filter(i => i !== quiz.ans && !opts[i].disabled);
+  wrongIdxs.sort(() => Math.random() - 0.5);
+  wrongIdxs.slice(0, CFG.hintRemove).forEach(i => { opts[i].disabled = true; opts[i].style.opacity = '0.28'; });
+  document.getElementById('q-hint-btn').disabled = true;
+  document.getElementById('q-hint-btn').textContent = '💡 힌트 사용됨';
+  updatePlayerCards(); updateTurnInfo();
+}
+
+// ════════════════════════════════════════════════════
+// 찬스 카드
+// ════════════════════════════════════════════════════
+
+function drawChanceCard(pi) {
+  return new Promise(resolve => {
+    GS._chanceResolve = resolve;
+    const active = CHANCE_CARDS.filter(c => c.enabled);
+    const card = active[Math.floor(Math.random() * active.length)];
+    GS._pendingChance = card;
+    document.getElementById('ch-icon').textContent = card.icon;
+    document.getElementById('ch-name').textContent = card.name;
+    document.getElementById('ch-desc').textContent = card.desc;
+    document.getElementById('chance-modal').style.display = 'flex';
+  });
+}
+
+async function onChanceOk() {
+  document.getElementById('chance-modal').style.display = 'none';
+  const card = GS._pendingChance; const pi = GS.curIdx; const pl = GS.players[pi];
+  const resolve = GS._chanceResolve; GS._chanceResolve = null;
+  switch(card.effect) {
+    case 'hint':         pl.hints++;                               showToast('💡 힌트권 획득! (현재 ' + pl.hints + '개)'); break;
+    case 'travel':       await doTravel(pi);                       break;
+    case 'extra_turn':   GS.extraTurn = true;                      showToast('🔄 한 번 더 굴릴 수 있습니다!'); break;
+    case 'bonus_score':  pl.score += CFG.chancebonus;              showToast('⭐ +' + CFG.chancebonus + ' 보너스 점수!'); break;
+    case 'swap':         await doSwap(pi);                         break;
+    case 'double_score': pl.doubleScore = true;                    showToast('💰 다음 정답 시 2배 점수!'); break;
+    case 'move_forward': await movePiece(pi, 3); await handleLanding(pi, pl.position); break;
+    case 'skip_turn':    pl.skipNext = true;                       showToast('😴 다음 차례를 쉽니다...'); break;
+  }
+  updatePlayerCards();
+  if (resolve) resolve();
+}
+async function doTravel(pi) {
+  const pl = GS.players[pi];
+  const countries = BOARD_CELLS.map((c,i) => ({...c,i})).filter(c => c.type === 'country');
+  const dest = countries[Math.floor(Math.random() * countries.length)];
+  pl.position = dest.i; updatePiecePos(pi);
+  showToast('✈️ ' + dest.name + '(으)로 이동!'); await delay(800);
+  await showQuiz(pi, BOARD_CELLS[dest.i]);
+}
+function doSwap(pi) {
+  if (GS.numPlayers < 2) return Promise.resolve();
+  return new Promise(resolve => {
+    const pl = GS.players[pi];
+    const modal = document.getElementById('swap-modal');
+    const listEl = document.getElementById('swap-players');
+    document.getElementById('swap-sub').textContent =
+      pl.name + '이(가) 교환할 플레이어를 선택하세요';
+    listEl.innerHTML = '';
+    GS.players.forEach((target, ti) => {
+      if (ti === pi) return;
+      const cellName = BOARD_CELLS[target.position].name;
+      const btn = document.createElement('button');
+      btn.className = 'sw-player-btn';
+      btn.innerHTML =
+        '<div class="sw-dot" style="background:' + target.color + '">' + (ti+1) + '</div>' +
+        '<div class="sw-info">' +
+          '<div class="sw-name">' + target.name + '</div>' +
+          '<div class="sw-pos">현재 위치: ' + (BOARD_CELLS[target.position].flag || '') + ' ' + cellName + '</div>' +
+        '</div>' +
+        '<span class="sw-arrow">→</span>';
+      btn.onclick = () => {
+        modal.style.display = 'none';
+        const tmp = pl.position; pl.position = target.position; target.position = tmp;
+        updateAllPieces();
+        showToast('🔀 ' + pl.name + ' ↔ ' + target.name + ' 위치 교환!');
+        resolve();
+      };
+      listEl.appendChild(btn);
+    });
+    modal.style.display = 'flex';
+  });
+}
+
+// ════════════════════════════════════════════════════
+// 종료
+// ════════════════════════════════════════════════════
+
+function endGame() {
+  document.getElementById('game-screen').style.display = 'none';
+  const sorted = [...GS.players].map((p,i) => ({...p,origIdx:i})).sort((a,b) => b.score - a.score);
+  const medals = ['🥇','🥈','🥉','🎖️']; const rankCls = ['r1','r2','r3',''];
+  const listEl = document.getElementById('rank-list'); listEl.innerHTML = '';
+  sorted.forEach((pl, rank) => {
+    const div = document.createElement('div'); div.className = 'rank-item ' + (rankCls[rank] || '');
+    div.innerHTML = '<span class="rank-medal">'+medals[rank]+'</span>' +
+      '<div class="rank-dot" style="background:'+pl.color+'">'+(pl.origIdx+1)+'</div>' +
+      '<span class="rank-name">'+pl.name+'</span>' +
+      '<span class="rank-score">'+pl.score+'점</span>';
+    listEl.appendChild(div);
+  });
+  document.getElementById('end-screen').style.display = 'block';
+}
+
+// ════════════════════════════════════════════════════
+// 초기 UI 빌드
+// ════════════════════════════════════════════════════
+buildChanceGrid();
+buildCountryList();
+selectCountry('일본');
+setNumPlayers(2); // 초기 플레이어 수 상태 적용
+</script>
+</body>
+</html>
